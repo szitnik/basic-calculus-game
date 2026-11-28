@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zojina igra">
+<meta name="theme-color" content="#ffe3f1">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Zojina računska igra</title>
+<style>
+  :root {
+    --ink: #4a3a6b;
+    --bg1: #ffe3f1;
+    --bg2: #e2ebff;
+    --pink: #ff7eb6;
+    --purple: #9b6bff;
+    --green: #3fc47a;
+    --red: #ff6b6b;
+    --card: #ffffffcc;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+  }
+  body {
+    position: fixed; inset: 0;
+    background: linear-gradient(160deg, var(--bg1), var(--bg2));
+    color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+  }
+  button { font-family: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+
+  /* Floating background bubbles */
+  .bg-deco { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .bg-deco span {
+    position: absolute; border-radius: 50%; opacity: .35;
+    animation: floaty 12s ease-in-out infinite alternate;
+  }
+  @keyframes floaty { to { transform: translateY(-40px) scale(1.1); } }
+
+  .screen {
+    position: absolute; inset: 0;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+             max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    gap: 2.5vmin;
+  }
+  .screen.active { display: flex; }
+
+  h1 {
+    margin: 0; font-size: clamp(36px, 8vmin, 80px); text-align: center;
+    background: linear-gradient(90deg, #ff6fae, #ffa94d, #ffd43b, #51cf66, #4dabf7, #9775fa);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .big-btn {
+    font-size: clamp(32px, 6vmin, 60px); font-weight: 800;
+    padding: 2.2vmin 7vmin; border: none; border-radius: 999px;
+    background: linear-gradient(180deg, #ff9fcb, var(--pink)); color: white;
+    box-shadow: 0 1vmin 0 #d9558f, 0 2vmin 4vmin #ff7eb666;
+    transition: transform .1s;
+  }
+  .big-btn:active { transform: translateY(.8vmin); box-shadow: 0 .2vmin 0 #d9558f; }
+
+  /* ---------- Unicorn ---------- */
+  .unicorn { width: 100%; height: 100%; overflow: visible; }
+  .uni-hop { animation: hop 1s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes hop {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    30% { transform: translateY(-8%) rotate(-3deg); }
+    60% { transform: translateY(0) rotate(2deg); }
+  }
+  .uni-sway { animation: sway 3s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes sway { 50% { transform: rotate(-3deg) translateY(-2%); } }
+  .tail { animation: tail 1.2s ease-in-out infinite; transform-origin: 56px 124px; }
+  @keyframes tail { 50% { transform: rotate(8deg); } }
+  .sparkle { animation: twinkle 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes twinkle { 0%,100% { opacity: .2; transform: scale(.5); } 50% { opacity: 1; transform: scale(1.2); } }
+
+  /* ---------- Start ---------- */
+  #start .uni-box { width: min(60vmin, 520px); height: min(52vmin, 450px); }
+
+  /* ---------- Game ---------- */
+  #game { justify-content: space-between; }
+  .progress { display: flex; gap: 1.6vmin; flex-wrap: wrap; justify-content: center; }
+  .dot {
+    width: 6vmin; height: 6vmin; max-width: 56px; max-height: 56px;
+    border-radius: 50%; background: #ffffff99; border: .5vmin solid #ffffff;
+    display: grid; place-items: center; font-size: 3.8vmin;
+    transition: transform .3s;
+  }
+  .dot.current { border-color: var(--purple); transform: scale(1.2); }
+  .dot.done { background: #fff; }
+
+  .card {
+    background: var(--card); border-radius: 5vmin; padding: 3vmin 5vmin;
+    box-shadow: 0 2vmin 6vmin #9b6bff33;
+    display: flex; align-items: flex-start; justify-content: center; gap: 3vmin;
+    min-width: min(90vw, 900px);
+  }
+  .term { display: flex; flex-direction: column; align-items: center; gap: 1.5vmin; min-width: 14vmin; }
+  .num { font-size: clamp(70px, 18vmin, 190px); font-weight: 900; line-height: 1; }
+  .num.q { color: var(--purple); animation: pulse 1.6s ease-in-out infinite; }
+  .num.solved { color: var(--green); animation: pop .4s; }
+  @keyframes pulse { 50% { transform: scale(1.1); } }
+  @keyframes pop { 0% { transform: scale(.3); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+  .op { font-size: clamp(60px, 15vmin, 160px); font-weight: 900; line-height: 1.1; color: var(--pink); }
+  .items {
+    display: flex; flex-wrap: nowrap; justify-content: center; gap: .5vmin;
+    min-height: 6vmin; font-size: clamp(24px, 4.6vmin, 48px); line-height: 1;
+  }
+  .items .gone { opacity: .35; position: relative; filter: grayscale(.6); }
+  .items .gone::after {
+    content: ""; position: absolute; left: -10%; right: -10%; top: 45%;
+    height: .7vmin; background: var(--red); border-radius: 9px; transform: rotate(-30deg);
+  }
+
+  .feedback { font-size: clamp(28px, 5.5vmin, 54px); font-weight: 800; min-height: 1.3em; text-align: center; }
+  .feedback.good { color: var(--green); }
+  .feedback.bad { color: #ff8a3d; }
+
+  .answers { display: flex; gap: 2.4vmin; flex-wrap: wrap; justify-content: center; padding-bottom: 1vmin; }
+  .ans {
+    width: clamp(90px, 15vmin, 160px); height: clamp(90px, 15vmin, 160px);
+    border: none; border-radius: 4vmin;
+    font-size: clamp(54px, 10vmin, 110px); font-weight: 900; color: white;
+    box-shadow: 0 1.2vmin 0 rgba(0,0,0,.18);
+    transition: transform .1s, opacity .3s;
+  }
+  .ans:active { transform: translateY(.8vmin); box-shadow: 0 .3vmin 0 rgba(0,0,0,.18); }
+  .ans:nth-child(1) { background: #ff8fab; }
+  .ans:nth-child(2) { background: #ffb347; }
+  .ans:nth-child(3) { background: #f7c948; }
+  .ans:nth-child(4) { background: #5ccf8f; }
+  .ans:nth-child(5) { background: #6db8ff; }
+  .ans.wrong { animation: shake .45s; opacity: .3; pointer-events: none; }
+  .ans.right { background: var(--green) !important; animation: pop .4s; outline: 1vmin solid #fff; }
+  @keyframes shake {
+    20%, 60% { transform: translateX(-2vmin) rotate(-4deg); }
+    40%, 80% { transform: translateX(2vmin) rotate(4deg); }
+  }
+  .locked .ans { pointer-events: none; }
+
+  /* ---------- Overlay (celebration) ---------- */
+  .overlay {
+    position: fixed; inset: 0; display: none; z-index: 10;
+    background: radial-gradient(circle at 50% 55%, #fff7fbee, #ffd6eaee 60%, #d9ccffee);
+    flex-direction: column; align-items: center; justify-content: center; gap: 2vmin;
+  }
+  .overlay.active { display: flex; }
+  .overlay .uni-box { width: min(64vmin, 560px); height: min(56vmin, 490px); animation: enter 1s cubic-bezier(.3,1.5,.5,1) both; }
+  @keyframes enter {
+    0% { transform: translateX(-110vw) rotate(-20deg); }
+    100% { transform: translateX(0) rotate(0); }
+  }
+  .bubble {
+    position: relative; background: white; border-radius: 4vmin;
+    padding: 2.5vmin 5vmin; max-width: 88vw; text-align: center;
+    font-size: clamp(32px, 6.5vmin, 70px); font-weight: 900; color: #e0509a;
+    box-shadow: 0 1.5vmin 5vmin #ff7eb655;
+    animation: bubbleIn .6s .7s cubic-bezier(.3,1.6,.5,1) both;
+  }
+  .bubble::before {
+    content: ""; position: absolute; top: -3vmin; left: 50%; margin-left: -3vmin;
+    border: 3vmin solid transparent; border-top: 0; border-bottom-color: white;
+  }
+  @keyframes bubbleIn { from { transform: scale(0); } to { transform: scale(1); } }
+  .tap-hint { font-size: clamp(18px, 3vmin, 28px); opacity: .6; animation: bubbleIn .4s 2s both; }
+
+  .rainbow {
+    position: absolute; width: min(110vmin, 1000px); aspect-ratio: 2/1; top: 50%; left: 50%;
+    transform: translate(-50%, -78%); border-radius: 999px 999px 0 0; z-index: -1;
+    background: radial-gradient(circle at 50% 100%,
+      transparent 42%, #9775fa 42% 48%, #4dabf7 48% 54%, #51cf66 54% 60%,
+      #ffd43b 60% 66%, #ffa94d 66% 72%, #ff6fae 72% 78%, transparent 78%);
+    opacity: .55; animation: rainbowIn 1.2s ease-out both;
+  }
+  @keyframes rainbowIn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+  /* ---------- End ---------- */
+  #end { z-index: 5; }
+  #end .bubble { font-size: clamp(28px, 5.4vmin, 58px); }
+  #end .uni-box { width: min(58vmin, 500px); height: min(50vmin, 430px); animation: enter 1s cubic-bezier(.3,1.5,.5,1) both; }
+  .result-stars { display: flex; gap: 1vmin; font-size: clamp(28px, 5vmin, 50px); flex-wrap: wrap; justify-content: center; }
+  .result-stars span { animation: pop .4s both; }
+
+  /* ---------- Confetti ---------- */
+  .confetti {
+    position: fixed; top: -5vh; width: 1.6vmin; height: 2.4vmin; z-index: 20; pointer-events: none;
+    border-radius: 3px; animation: fall linear forwards;
+  }
+  @keyframes fall {
+    to { transform: translateY(115vh) rotate(720deg); }
+  }
+
+  @media (orientation: portrait) {
+    .card { flex-wrap: nowrap; padding: 3vmin 3vmin; gap: 2vmin; }
+  }
+</style>
+</head>
+<body>
+  <div class="bg-deco" id="bgDeco"></div>
+
+  <!-- START -->
+  <section class="screen active" id="start">
+    <h1>Zojina računska igra</h1>
+    <div class="uni-box" id="startUni"></div>
+    <button class="big-btn" id="startBtn">Začni! ▶</button>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen" id="game">
+    <div class="progress" id="progress"></div>
+    <div class="card" id="card">
+      <div class="term"><div class="num" id="numA">2</div><div class="items" id="itemsA"></div></div>
+      <div class="op" id="opSign">+</div>
+      <div class="term"><div class="num" id="numB">3</div><div class="items" id="itemsB"></div></div>
+      <div class="op">=</div>
+      <div class="term"><div class="num q" id="numR">?</div><div class="items"></div></div>
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="answers" id="answers"></div>
+  </section>
+
+  <!-- END -->
+  <section class="screen" id="end">
+    <div class="uni-box" id="endUni"></div>
+    <div class="bubble" id="endText"></div>
+    <div class="result-stars" id="resultStars"></div>
+    <button class="big-btn" id="againBtn">Igraj še enkrat 🔄</button>
+  </section>
+
+  <!-- MID-GAME CELEBRATION -->
+  <div class="overlay" id="celebrate">
+    <div class="rainbow"></div>
+    <div class="uni-box" id="celebrateUni"></div>
+    <div class="bubble">Zoja, ti si najboljša! 💖</div>
+    <div class="tap-hint">Tapni za naprej</div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const NAME = 'Zoja';
+  const EXERCISES_PER_GAME = 10;
+  const CELEBRATE_AT = 5;          // after this many correct answers -> unicorn party
+  const MAX = 5;                   // numbers & results are between 1 and MAX
+  const ITEMS = ['🍎', '🍓', '🌸', '🦋', '🐞', '⭐', '🍒', '🎈', '🧁', '🐣', '🍭', '🌼'];
+
+  const $ = (id) => document.getElementById(id);
+
+  /* ------------------------------------------------------------------
+     Unicorn SVG (original drawing). Variants add accessories.
+  ------------------------------------------------------------------ */
+  function unicornSVG(variant = 'sparkle') {
+    // Shapes that make the silhouette; drawn once as a thick outline and once as white fill.
+    const silhouette = `
+      <rect x="66" y="140" width="17" height="56" rx="8"/>
+      <rect x="88" y="142" width="17" height="54" rx="8"/>
+      <rect x="128" y="142" width="17" height="54" rx="8"/>
+      <rect x="149" y="140" width="17" height="56" rx="8"/>
+      <ellipse cx="112" cy="128" rx="60" ry="36"/>
+      <path d="M132 118 L148 58 L188 62 L176 128 Z" stroke-linejoin="round"/>
+      <ellipse cx="178" cy="58" rx="30" ry="24"/>
+      <ellipse cx="202" cy="70" rx="19" ry="16"/>
+      <path d="M158 44 L165 14 L178 40 Z" stroke-linejoin="round"/>`;
+
+    let extra = '';
+    if (variant === 'gold' || variant === 'silver') {
+      const c = variant === 'gold' ? ['#ffd43b', '#f0a500'] : ['#e9ecef', '#adb5bd'];
+      extra = `
+        <path d="M146 92 L160 120 L174 92" fill="none" stroke="#ff6fae" stroke-width="7" stroke-linejoin="round"/>
+        <circle cx="160" cy="128" r="15" fill="${c[0]}" stroke="${c[1]}" stroke-width="3"/>
+        <path d="M160 119 l3 6 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill="#fff"/>`;
+    } else if (variant === 'heart') {
+      extra = `
+        <path d="M170 150 C190 120 205 80 222 40" fill="none" stroke="#b197fc" stroke-width="2.5"/>
+        <g class="sparkle" style="animation-duration:2.6s">
+          <path d="M222 44 C206 30 206 12 222 18 C238 12 238 30 222 44Z" fill="#ff6b9d" stroke="#e64980" stroke-width="2"/>
+        </g>`;
+    }
+
+    const sparkles = `
+      <g fill="#ffd43b">
+        <path class="sparkle" d="M20 30 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z"/>
+        <path class="sparkle" style="animation-delay:.5s" d="M226 110 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z" fill="#ff8fc8"/>
+        <path class="sparkle" style="animation-delay:.9s" d="M110 20 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z" fill="#9775fa"/>
+        <path class="sparkle" style="animation-delay:.3s" d="M28 170 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z" fill="#4dabf7"/>
+      </g>`;
+
+    return `
+    <svg class="unicorn" viewBox="0 -10 245 215" xmlns="http://www.w3.org/2000/svg" aria-label="samorog">
+      ${sparkles}
+      <g class="${variant === 'calm' ? 'uni-sway' : 'uni-hop'}">
+        <!-- tail -->
+        <g class="tail" fill="none" stroke-linecap="round">
+          <path d="M58 116 C22 100 8 146 26 172" stroke="#ff8fc8" stroke-width="13"/>
+          <path d="M58 124 C30 118 22 160 42 182" stroke="#ffcf6e" stroke-width="12"/>
+          <path d="M58 132 C38 136 38 172 60 186" stroke="#8fd3ff" stroke-width="11"/>
+        </g>
+        <!-- outline -->
+        <g fill="#d9c9f2" stroke="#d9c9f2" stroke-width="8">${silhouette}</g>
+        <!-- hooves -->
+        <g fill="#b197fc">
+          <rect x="66" y="184" width="17" height="12" rx="5"/>
+          <rect x="88" y="184" width="17" height="12" rx="5"/>
+          <rect x="128" y="184" width="17" height="12" rx="5"/>
+          <rect x="149" y="184" width="17" height="12" rx="5"/>
+        </g>
+        <!-- white body (legs + body + neck) -->
+        <g fill="#fff" stroke="#fff" stroke-width="1">
+          <rect x="66" y="140" width="17" height="46" rx="8"/>
+          <rect x="88" y="142" width="17" height="44" rx="8"/>
+          <rect x="128" y="142" width="17" height="44" rx="8"/>
+          <rect x="149" y="140" width="17" height="46" rx="8"/>
+          <ellipse cx="112" cy="128" rx="60" ry="36"/>
+          <path d="M132 118 L148 58 L188 62 L176 128 Z" stroke-linejoin="round" stroke-width="2"/>
+        </g>
+        <!-- belly blush -->
+        <ellipse cx="96" cy="140" rx="26" ry="10" fill="#fff0f7"/>
+        <!-- mane -->
+        <circle cx="150" cy="36" r="13" fill="#ff8fc8"/>
+        <circle cx="140" cy="52" r="13" fill="#ffb36b"/>
+        <circle cx="135" cy="70" r="12" fill="#ffe066"/>
+        <circle cx="132" cy="88" r="11" fill="#7ee0a1"/>
+        <circle cx="130" cy="104" r="10" fill="#7cc8ff"/>
+        <!-- head -->
+        <g fill="#fff">
+          <ellipse cx="178" cy="58" rx="30" ry="24"/>
+          <ellipse cx="202" cy="70" rx="19" ry="16"/>
+          <path d="M158 44 L165 14 L178 40 Z"/>
+        </g>
+        <path d="M163 39 L166 22 L173 39 Z" fill="#ffc2dc"/>
+        <!-- horn -->
+        <path d="M181 38 L194 36 L200 0 Z" fill="#ffd76e" stroke="#f0b93c" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M184 28 L195 26 M187 18 L197 16 M190 9 L198 8" stroke="#f0b93c" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- forelock -->
+        <circle cx="173" cy="36" r="8" fill="#c59bff"/>
+        <circle cx="164" cy="34" r="7" fill="#ff8fc8"/>
+        <!-- face -->
+        <path d="M181 55 Q188 46 195 55" fill="none" stroke="#4a3a6b" stroke-width="4" stroke-linecap="round"/>
+        <path d="M182 52 l-4 -3 M186 48.5 l-2 -4.5" stroke="#4a3a6b" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="197" cy="66" r="6.5" fill="#ffb3d1"/>
+        <circle cx="213" cy="68" r="2.4" fill="#cdb6ea"/>
+        <path d="M199 79 Q207 87 215 77" fill="none" stroke="#4a3a6b" stroke-width="3.5" stroke-linecap="round"/>
+        ${extra}
+      </g>
+    </svg>`;
+  }
+
+  /* ------------------------------------------------------------------
+     Sound (Web Audio – no files needed, works offline)
+  ------------------------------------------------------------------ */
+  let audio = null;
+  function initAudio() {
+    if (!audio) {
+      try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; }
+    }
+    if (audio && audio.state === 'suspended') audio.resume();
+  }
+  function tone(freq, start, dur, type = 'sine', vol = 0.18) {
+    if (!audio) return;
+    const t = audio.currentTime + start;
+    const o = audio.createOscillator();
+    const g = audio.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  const sounds = {
+    right() { [523, 659, 784].forEach((f, i) => tone(f, i * 0.09, 0.3, 'triangle')); },
+    wrong() { tone(330, 0, 0.18, 'sine', 0.12); tone(262, 0.16, 0.3, 'sine', 0.12); },
+    party() {
+      [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.12, 0.35, 'triangle', 0.16));
+    },
+  };
+
+  /* ------------------------------------------------------------------
+     Speech – only used if the device has a Slovenian voice
+  ------------------------------------------------------------------ */
+  let slVoice = null;
+  function pickVoice() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = speechSynthesis.getVoices();
+    slVoice = voices.find(v => /^sl([-_]|$)/i.test(v.lang)) || null;
+  }
+  if ('speechSynthesis' in window) {
+    pickVoice();
+    speechSynthesis.onvoiceschanged = pickVoice;
+  }
+  function say(text) {
+    if (!slVoice) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = slVoice; u.lang = slVoice.lang; u.rate = 0.9; u.pitch = 1.25;
+      speechSynthesis.speak(u);
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ------------------------------------------------------------------
+     Exercises
+  ------------------------------------------------------------------ */
+  function allExercises() {
+    const list = [];
+    for (let a = 1; a <= MAX; a++) {
+      for (let b = 1; b <= MAX; b++) {
+        if (a + b <= MAX) list.push({ a, b, op: '+', r: a + b });
+        if (a - b >= 1)   list.push({ a, b, op: '−', r: a - b });
+      }
+    }
+    return list;
+  }
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  function makeGame() {
+    // Mix additions and subtractions, never the same exercise twice in one game.
+    const plus = shuffle(allExercises().filter(e => e.op === '+'));
+    const minus = shuffle(allExercises().filter(e => e.op === '−'));
+    const picked = [...plus.slice(0, EXERCISES_PER_GAME / 2), ...minus.slice(0, EXERCISES_PER_GAME / 2)];
+    shuffle(picked);
+    // avoid same answer twice in a row where possible
+    for (let i = 1; i < picked.length; i++) {
+      if (picked[i].r === picked[i - 1].r) {
+        const k = picked.findIndex((e, j) => j > i && e.r !== picked[i - 1].r);
+        if (k > 0) [picked[i], picked[k]] = [picked[k], picked[i]];
+      }
+    }
+    return picked;
+  }
+
+  /* ------------------------------------------------------------------
+     Slovenian grammar: "na X vprašanj"
+  ------------------------------------------------------------------ */
+  function vprasanje(n) {
+    const m = n % 100;
+    if (m === 1) return 'vprašanje';
+    if (m === 2) return 'vprašanji';
+    if (m === 3 || m === 4) return 'vprašanja';
+    return 'vprašanj';
+  }
+
+  /* ------------------------------------------------------------------
+     Game state
+  ------------------------------------------------------------------ */
+  let game = [], idx = 0, correct = 0, mistakeThisQ = false, results = [], celebrated = false;
+
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  }
+
+  function startGame() {
+    initAudio();
+    game = makeGame();
+    idx = 0; correct = 0; results = []; celebrated = false;
+    show('game');
+    renderQuestion();
+  }
+
+  function renderProgress() {
+    const p = $('progress');
+    p.innerHTML = '';
+    for (let i = 0; i < EXERCISES_PER_GAME; i++) {
+      const d = document.createElement('div');
+      d.className = 'dot' + (i === idx ? ' current' : '') + (i < results.length ? ' done' : '');
+      d.textContent = i < results.length ? (results[i] ? '⭐' : '💜') : '';
+      p.appendChild(d);
+    }
+  }
+
+  function renderItems(el, count, emoji, goneFrom = Infinity) {
+    el.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const s = document.createElement('span');
+      s.textContent = emoji;
+      if (i >= goneFrom) s.className = 'gone';
+      el.appendChild(s);
+    }
+  }
+
+  function renderQuestion() {
+    const q = game[idx];
+    mistakeThisQ = false;
+    renderProgress();
+    $('numA').textContent = q.a;
+    $('numB').textContent = q.b;
+    $('opSign').textContent = q.op;
+    const r = $('numR');
+    r.textContent = '?'; r.className = 'num q';
+    const emoji = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+    renderItems($('itemsA'), q.a, emoji);
+    if (q.op === '−') {
+      // "Take away" picture: the last b items of the first group are crossed out.
+      renderItems($('itemsA'), q.a, emoji, q.a - q.b);
+      $('itemsB').innerHTML = '';
+    } else {
+      renderItems($('itemsB'), q.b, emoji);
+    }
+    $('feedback').textContent = '';
+    $('feedback').className = 'feedback';
+
+    const box = $('answers');
+    box.innerHTML = '';
+    box.classList.remove('locked');
+    for (let n = 1; n <= MAX; n++) {
+      const b = document.createElement('button');
+      b.className = 'ans';
+      b.textContent = n;
+      b.addEventListener('click', () => answer(n, b));
+      box.appendChild(b);
+    }
+  }
+
+  const praise = ['Bravo!', 'Super!', 'Odlično!', 'Pravilno!', 'Juhuu!', 'Krasno!'];
+
+  function answer(n, btn) {
+    const q = game[idx];
+    initAudio();
+    if (n !== q.r) {
+      mistakeThisQ = true;
+      btn.classList.add('wrong');
+      sounds.wrong();
+      $('feedback').textContent = 'Poskusi še enkrat! 💪';
+      $('feedback').className = 'feedback bad';
+      return;
+    }
+    // correct
+    $('answers').classList.add('locked');
+    btn.classList.add('right');
+    const r = $('numR');
+    r.textContent = q.r; r.className = 'num solved';
+    const p = praise[Math.floor(Math.random() * praise.length)];
+    $('feedback').textContent = p + ' 🎉';
+    $('feedback').className = 'feedback good';
+    sounds.right();
+
+    const firstTry = !mistakeThisQ;
+    results.push(firstTry);
+    if (firstTry) correct++;
+    renderProgress();
+
+    setTimeout(() => {
+      if (firstTry && correct === CELEBRATE_AT && !celebrated) {
+        celebrated = true;
+        celebrate(nextQuestion);
+      } else {
+        nextQuestion();
+      }
+    }, 1200);
+  }
+
+  function nextQuestion() {
+    idx++;
+    if (idx >= EXERCISES_PER_GAME) endGame();
+    else renderQuestion();
+  }
+
+  /* ------------------------------------------------------------------
+     Celebrations
+  ------------------------------------------------------------------ */
+  function confetti(n = 70) {
+    const colors = ['#ff6fae', '#ffa94d', '#ffd43b', '#51cf66', '#4dabf7', '#9775fa', '#ffffff'];
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = colors[i % colors.length];
+      c.style.animationDuration = 2.2 + Math.random() * 2.2 + 's';
+      c.style.animationDelay = Math.random() * 0.8 + 's';
+      if (Math.random() < 0.3) c.style.borderRadius = '50%';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 5500);
+    }
+  }
+
+  function celebrate(done) {
+    const ov = $('celebrate');
+    $('celebrateUni').innerHTML = unicornSVG('sparkle');
+    ov.classList.add('active');
+    sounds.party();
+    confetti();
+    setTimeout(() => say(`${NAME}, ti si najboljša!`), 700);
+
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      ov.classList.remove('active');
+      ov.removeEventListener('click', onTap);
+      done();
+    };
+    const onTap = () => { if (Date.now() - openedAt > 1500) close(); };
+    const openedAt = Date.now();
+    ov.addEventListener('click', onTap);
+    setTimeout(close, 6000);
+  }
+
+  function endGame() {
+    const variant = correct >= 9 ? 'gold' : correct >= 6 ? 'silver' : 'heart';
+    $('endUni').innerHTML = unicornSVG(variant);
+    const msg = `${NAME}, pravilno si odgovorila na ${correct} ${vprasanje(correct)}!`;
+    $('endText').textContent = msg + (correct >= 9 ? ' 🏆' : ' 🌈');
+    const rs = $('resultStars');
+    rs.innerHTML = '';
+    results.forEach((ok, i) => {
+      const s = document.createElement('span');
+      s.textContent = ok ? '⭐' : '💜';
+      s.style.animationDelay = (1 + i * 0.12) + 's';
+      rs.appendChild(s);
+    });
+    // "Play again" appears with a short delay so a quick tap doesn't skip the result.
+    const again = $('againBtn');
+    again.style.visibility = 'hidden';
+    setTimeout(() => { again.style.visibility = 'visible'; }, 2500);
+
+    show('end');
+    sounds.party();
+    confetti(correct >= 6 ? 100 : 50);
+    setTimeout(() => say(msg), 800);
+  }
+
+  /* ------------------------------------------------------------------
+     Setup
+  ------------------------------------------------------------------ */
+  function decorate() {
+    const deco = $('bgDeco');
+    const cols = ['#ffb3d1', '#c5b3ff', '#b3e5ff', '#fff0a8', '#b8f2cf'];
+    for (let i = 0; i < 14; i++) {
+      const s = document.createElement('span');
+      const size = 40 + Math.random() * 120;
+      s.style.width = s.style.height = size + 'px';
+      s.style.left = Math.random() * 100 + '%';
+      s.style.top = Math.random() * 100 + '%';
+      s.style.background = cols[i % cols.length];
+      s.style.animationDelay = -Math.random() * 12 + 's';
+      deco.appendChild(s);
+    }
+  }
+
+  decorate();
+  $('startUni').innerHTML = unicornSVG('calm');
+  $('startBtn').addEventListener('click', startGame);
+  $('againBtn').addEventListener('click', startGame);
+
+  // Block pinch-zoom / double-tap zoom / context menu on iPad.
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev =>
+    document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  let lastTouch = 0;
+  document.addEventListener('touchend', e => {
+    const now = Date.now();
+    if (now - lastTouch < 350) e.preventDefault();
+    lastTouch = now;
+  }, { passive: false });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+
+  // Offline support (works after first load).
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
