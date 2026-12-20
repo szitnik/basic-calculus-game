@@ -35,7 +35,7 @@ Settings (number of exercises, when the unicorn appears) are at the top of the `
 One-time setup:
 
 1. **Settings → Accessibility → Guided Access** → turn **Guided Access** on.
-2. **Passcode Settings → Set Guided Access Passcode** → choose a code Zoja does not know (you can also enable Face ID / Touch ID to end it).
+2. **Passcode Settings → Set Guided Access Passcode** → choose a code the child does not know (you can also enable Face ID / Touch ID to end it).
 3. Optional, same screen: **Time Limits** (alarm/announcement when time runs out) and **Display Auto-Lock** → *Never* so the screen does not turn off mid-game.
 
 Each time she plays:
