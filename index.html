@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Zojina igra">
+<meta name="apple-mobile-web-app-title" content="Računska igra">
 <meta name="theme-color" content="#ffe3f1">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Zojina računska igra</title>
+<title>Računska igra</title>
 <style>
   :root {
     --ink: #4a3a6b;
@@ -115,7 +115,7 @@
   @keyframes pop { 0% { transform: scale(.3); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
   .op { font-size: clamp(60px, 15vmin, 160px); font-weight: 900; line-height: 1.1; color: var(--pink); }
   .items {
-    display: flex; flex-wrap: nowrap; justify-content: center; gap: .5vmin;
+    display: grid; grid-template-columns: repeat(var(--cols, 5), auto); justify-content: center; gap: .5vmin;
     min-height: 6vmin; font-size: clamp(24px, 4.6vmin, 48px); line-height: 1;
   }
   .items .gone { opacity: .35; position: relative; filter: grayscale(.6); }
@@ -137,11 +137,19 @@
     transition: transform .1s, opacity .3s;
   }
   .ans:active { transform: translateY(.8vmin); box-shadow: 0 .3vmin 0 rgba(0,0,0,.18); }
-  .ans:nth-child(1) { background: #ff8fab; }
-  .ans:nth-child(2) { background: #ffb347; }
-  .ans:nth-child(3) { background: #f7c948; }
-  .ans:nth-child(4) { background: #5ccf8f; }
-  .ans:nth-child(5) { background: #6db8ff; }
+  .ans:nth-child(5n+1) { background: #ff8fab; }
+  .ans:nth-child(5n+2) { background: #ffb347; }
+  .ans:nth-child(5n+3) { background: #f7c948; }
+  .ans:nth-child(5n+4) { background: #5ccf8f; }
+  .ans:nth-child(5n+5) { background: #6db8ff; }
+  .answers.ten { display: grid; grid-template-columns: repeat(5, auto); gap: 2vmin 2.4vmin; }
+  .answers.ten .ans {
+    width: clamp(80px, 11.5vmin, 130px); height: clamp(80px, 11.5vmin, 130px);
+    font-size: clamp(44px, 7.5vmin, 84px); border-radius: 3vmin;
+  }
+  .levels { display: flex; gap: 4vmin; flex-wrap: wrap; justify-content: center; }
+  .big-btn.alt { background: linear-gradient(180deg, #b89cff, var(--purple)); box-shadow: 0 1vmin 0 #6f45d1, 0 2vmin 4vmin #9b6bff66; }
+  .big-btn.alt:active { box-shadow: 0 .2vmin 0 #6f45d1; }
   .ans.wrong { animation: shake .45s; opacity: .3; pointer-events: none; }
   .ans.right { background: var(--green) !important; animation: pop .4s; outline: 1vmin solid #fff; }
   @keyframes shake {
@@ -212,9 +220,12 @@
 
   <!-- START -->
   <section class="screen active" id="start">
-    <h1>Zojina računska igra</h1>
+    <h1>Računska igra</h1>
     <div class="uni-box" id="startUni"></div>
-    <button class="big-btn" id="startBtn">Začni! ▶</button>
+    <div class="levels">
+      <button class="big-btn" id="start5">Do 5 ▶</button>
+      <button class="big-btn alt" id="start10">Do 10 ▶</button>
+    </div>
   </section>
 
   <!-- GAME -->
@@ -243,7 +254,7 @@
   <div class="overlay" id="celebrate">
     <div class="rainbow"></div>
     <div class="uni-box" id="celebrateUni"></div>
-    <div class="bubble">Zoja, ti si najboljša! 💖</div>
+    <div class="bubble">Odlično ti gre! 💖</div>
     <div class="tap-hint">Tapni za naprej</div>
   </div>
 
@@ -251,10 +262,9 @@
 (() => {
   'use strict';
 
-  const NAME = 'Zoja';
   const EXERCISES_PER_GAME = 10;
   const CELEBRATE_AT = 5;          // after this many correct answers -> unicorn party
-  const MAX = 5;                   // numbers & results are between 1 and MAX
+  let MAX = 5;                     // numbers & results are between 1 and MAX (5 or 10, chosen on start)
   const ITEMS = ['🍎', '🍓', '🌸', '🦋', '🐞', '⭐', '🍒', '🎈', '🧁', '🐣', '🍭', '🌼'];
 
   const $ = (id) => document.getElementById(id);
@@ -448,17 +458,6 @@
   }
 
   /* ------------------------------------------------------------------
-     Slovenian grammar: "na X vprašanj"
-  ------------------------------------------------------------------ */
-  function vprasanje(n) {
-    const m = n % 100;
-    if (m === 1) return 'vprašanje';
-    if (m === 2) return 'vprašanji';
-    if (m === 3 || m === 4) return 'vprašanja';
-    return 'vprašanj';
-  }
-
-  /* ------------------------------------------------------------------
      Game state
   ------------------------------------------------------------------ */
   let game = [], idx = 0, correct = 0, mistakeThisQ = false, results = [], celebrated = false;
@@ -467,7 +466,8 @@
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   }
 
-  function startGame() {
+  function startGame(max) {
+    if (max) MAX = max;
     initAudio();
     game = makeGame();
     idx = 0; correct = 0; results = []; celebrated = false;
@@ -488,6 +488,7 @@
 
   function renderItems(el, count, emoji, goneFrom = Infinity) {
     el.innerHTML = '';
+    el.style.setProperty('--cols', Math.min(count, 5));
     for (let i = 0; i < count; i++) {
       const s = document.createElement('span');
       s.textContent = emoji;
@@ -520,6 +521,7 @@
     const box = $('answers');
     box.innerHTML = '';
     box.classList.remove('locked');
+    box.classList.toggle('ten', MAX > 5);
     for (let n = 1; n <= MAX; n++) {
       const b = document.createElement('button');
       b.className = 'ans';
@@ -597,7 +599,7 @@
     ov.classList.add('active');
     sounds.party();
     confetti();
-    setTimeout(() => say(`${NAME}, ti si najboljša!`), 700);
+    setTimeout(() => say('Odlično ti gre!'), 700);
 
     let closed = false;
     const close = () => {
@@ -616,7 +618,7 @@
   function endGame() {
     const variant = correct >= 9 ? 'gold' : correct >= 6 ? 'silver' : 'heart';
     $('endUni').innerHTML = unicornSVG(variant);
-    const msg = `${NAME}, pravilno si odgovorila na ${correct} ${vprasanje(correct)}!`;
+    const msg = `Pravilnih odgovorov: ${correct} od ${EXERCISES_PER_GAME}!`;
     $('endText').textContent = msg + (correct >= 9 ? ' 🏆' : ' 🌈');
     const rs = $('resultStars');
     rs.innerHTML = '';
@@ -657,8 +659,9 @@
 
   decorate();
   $('startUni').innerHTML = unicornSVG('calm');
-  $('startBtn').addEventListener('click', startGame);
-  $('againBtn').addEventListener('click', startGame);
+  $('start5').addEventListener('click', () => startGame(5));
+  $('start10').addEventListener('click', () => startGame(10));
+  $('againBtn').addEventListener('click', () => startGame());
 
   // Block pinch-zoom / double-tap zoom / context menu on iPad.
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev =>

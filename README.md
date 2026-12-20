@@ -1,17 +1,18 @@
-# Zojina računska igra 🦄
+# Računska igra 🦄
 
-A small, offline-capable math game for iPad: addition and subtraction with numbers 1–5.
+A small, offline-capable math game for iPad (in Slovenian): addition and subtraction, for any child.
 
-- Each game has **10 exercises**. Zoja taps the correct answer (1–5).
-- Pictures under the numbers help with counting (for subtraction, the "taken away" items are crossed out).
-- Wrong answer: the button shakes and she can try again. Only first-try answers earn a ⭐.
-- After **5 correct answers**, a unicorn runs in under a rainbow: *"Zoja, ti si najboljša!"*
-- At the end, a unicorn (gold medal / silver medal / heart balloon, depending on the score) says
-  *"Zoja, pravilno si odgovorila na X vprašanj!"* (with correct Slovenian grammar: 1 vprašanje, 2 vprašanji, 3–4 vprašanja, 5+ vprašanj).
+- On the start screen choose the level: **Do 5** (numbers and results 1–5) or **Do 10** (numbers and results 1–10).
+- Each game has **10 exercises** (half addition, half subtraction). The child taps the correct answer.
+- Pictures under the numbers help with counting, in rows of five (for subtraction, the "taken away" items are crossed out).
+- Wrong answer: the button shakes and the child can try again. Only first-try answers earn a ⭐.
+- After **5 correct answers**, a unicorn runs in under a rainbow: *"Odlično ti gre!"*
+- At the end, a unicorn (gold medal / silver medal / heart balloon, depending on the score) shows
+  *"Pravilnih odgovorov: X od 10!"*
 - Sounds are generated in the browser. If the iPad has a Slovenian text-to-speech voice, the unicorn also speaks the messages out loud; otherwise the text is only shown.
 
-Settings (name, number of exercises, when the unicorn appears, the highest number) are at the top of the `<script>` in `index.html`:
-`NAME`, `EXERCISES_PER_GAME`, `CELEBRATE_AT`, `MAX`.
+Settings (number of exercises, when the unicorn appears) are at the top of the `<script>` in `index.html`:
+`EXERCISES_PER_GAME`, `CELEBRATE_AT`.
 
 ## 1. Publish on GitHub Pages
 
@@ -53,4 +54,4 @@ If you want an extra safety net outside Guided Access:
 remove the defaults and add your game URL.
 
 ### Tip for an update
-When you change the game, bump the `CACHE` name in `sw.js` (e.g. `zoja-igra-v2`). The iPad picks up the new version after opening the game twice while online.
+When you change the game, bump the `CACHE` name in `sw.js` (e.g. `racunska-igra-v3`). The iPad picks up the new version after opening the game twice while online.

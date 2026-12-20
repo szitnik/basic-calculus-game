@@ -1,6 +1,6 @@
 {
-  "name": "Zojina računska igra",
-  "short_name": "Zojina igra",
+  "name": "Računska igra",
+  "short_name": "Računska igra",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

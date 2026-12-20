@@ -1,5 +1,5 @@
 // Simple offline cache: serve from cache, refresh in the background.
-const CACHE = 'zoja-igra-v1';
+const CACHE = 'racunska-igra-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
